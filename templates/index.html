@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart City Integrated Controller</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --glass-bg: rgba(20, 25, 45, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(29, 78, 216, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            padding: 2rem;
+            min-height: 100vh;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 1rem;
+        }
+
+        .header-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status-badge {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            padding: 0.5rem 1.2rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .pulse {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--success);
+            animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes ping {
+
+            75%,
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .tab-btn {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2));
+            border-color: rgba(96, 165, 250, 0.4);
+            color: #60a5fa;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.1);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 2rem;
+            height: calc(100vh - 180px);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .dashboard-grid.minimized {
+            grid-template-columns: 0px 1fr;
+            gap: 0;
+        }
+
+        .dashboard-grid.minimized #video-panel {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+            overflow: hidden;
+            padding: 0;
+            border: none;
+        }
+
+        #restore-btn {
+            display: none;
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: var(--accent);
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 1.5rem;
+            transition: all 0.2s;
+        }
+
+        #restore-btn:hover {
+            background: rgba(59, 130, 246, 0.25);
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .minimize-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .minimize-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+        }
+
+        .video-container {
+            flex-grow: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .video-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .stats-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 1.2rem;
+            border: 1px solid var(--glass-border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .vehicle-counts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .v-count {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            transition: transform 0.2s;
+        }
+
+        .v-count:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .v-num {
+            font-size: 1.8rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent);
+        }
+
+        .v-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.2rem;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 12px;
+        }
+
+        .prediction-badge {
+            position: absolute;
+            top: 1.2rem;
+            right: 1.2rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .level-low {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .level-medium {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .level-high {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        #ambulance-banner {
+            display: none;
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.8) 0%, rgba(220, 38, 38, 0.8) 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 1rem;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+            animation: flash 1s infinite alternate;
+        }
+
+        @keyframes flash {
+            0% {
+                opacity: 0.8;
+            }
+
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 30px rgba(239, 68, 68, 0.8);
+            }
+        }
+
+        .timer-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        .progress-container {
+            width: 200px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        #phase-progress {
+            width: 0%;
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.3s ease, background 0.5s ease;
+        }
+
+        .pulse-cyan {
+            animation: cyan-flare 0.5s ease-out;
+        }
+
+        @keyframes cyan-flare {
+            0% { color: #fff; text-shadow: 0 0 20px #00ffff; transform: scale(1.1); }
+            100% { color: #60a5fa; text-shadow: none; transform: scale(1.0); }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-title">Intelligent Ambulance Pre-emption and Traffic signal Management System</div>
+        <div class="status-badge">
+            <div class="pulse"></div>
+            SYSTEM OPERATIONAL
+        </div>
+    </header>
+
+    <div id="connection-error" style="display: none; background: var(--danger); color: white; text-align: center; padding: 0.5rem; font-weight: bold; position: sticky; top: 0; z-index: 9999;">
+        ⚠️ System Connection Lost - Re-establishing link...
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('dashboard')" id="btn-dashboard">Control Center</button>
+        <button class="tab-btn" onclick="switchTab('map')" id="btn-map">Full GPS Map</button>
+        <button class="tab-btn" onclick="switchTab('signals')" id="btn-signals">Smart Signals</button>
+        <button class="tab-btn" onclick="switchTab('gps')" id="btn-gps">Live GPS Tracking</button>
+        <button class="tab-btn" onclick="switchTab('corridor')" id="btn-corridor"
+            style="color: var(--success); font-weight: 800;">🟢 Emergency Corridor</button>
+    </div>
+
+    <!-- MAIN DASHBOARD TAB -->
+    <div id="tab-dashboard" class="dashboard-grid">
+        <!-- Left Side: Vision & Tracking -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem; overflow-y: auto;">
+            <div id="restore-btn" onclick="toggleVideo(false)">Maximize Dashboard Grid</div>
+
+            <div class="glass-panel" style="padding: 1.5rem; display: flex; flex-direction: column;" id="video-panel">
+                <div class="panel-title">
+                    <span>Live Vision Feed <span
+                            style="color: var(--success); font-size: 0.7rem; background:rgba(16,185,129,0.1); padding: 2px 8px; border-radius: 4px; margin-left: 8px;">ACTIVE</span></span>
+                    <button class="minimize-btn" onclick="toggleVideo(true)">MINIMIZE [-]</button>
+                </div>
+                <div class="video-container" style="min-height: 280px; flex-grow: 1;">
+                    <img src="/video_feed" alt="Live CCTV Feed"
+                        onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\'><rect width=\'100%\' height=\'100%\' fill=\'%23111\'/><text x=\'50%\' y=\'50%\' fill=\'%23666\' font-family=\'sans-serif\' font-size=\'16\' text-anchor=\'middle\'>Establishing feed...</text></svg>'">
+                </div>
+            </div>
+
+            <div class="glass-panel" style="padding: 1.5rem; display: flex; flex-direction: column; min-height: 350px;"
+                id="map-panel">
+                <div class="panel-title">
+                    <span>Tactical Map Tracking <span
+                            style="color: var(--success); font-size: 0.7rem; background:rgba(16,185,129,0.1); padding: 2px 8px; border-radius: 4px; margin-left: 8px;">ACTIVE</span></span>
+                </div>
+                <div
+                    style="flex-grow: 1; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid rgba(255, 255, 255, 0.05); position: relative; min-height: 280px;">
+                    <iframe src="/map" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <!-- ML Metrics -->
+        <div class="glass-panel" style="overflow-y: auto;">
+
+            <div class="panel-title">AI Analytics Layer</div>
+            <div id="ambulance-banner">🚨 EMERGENCY CORRIDOR ACTIVE</div>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <div class="stat-label">Intersection Signal</div>
+                    <div class="stat-value" id="signal-state">CALCULATING</div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 5px;">Allocated: <span
+                            id="signal-time" style="color: var(--accent); font-weight: bold;">--</span> sec</div>
+                    <div style="font-size: 0.75rem; color: var(--accent); margin-top: 5px; font-weight: 600; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 5px;"
+                        id="corridor-tracker">CORRIDOR MONITOR ACTIVE</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Traffic Intelligence</span>
+                        <span id="density-dot" style="font-size: 1.2rem;">⚪</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 10px;">
+                        <div style="font-size: 1.4rem; font-weight: 800; color: var(--text-main);" id="density-value">
+                            ANALYZING</div>
+                        <div
+                            style="font-size: 1rem; color: var(--text-muted); display: flex; justify-content: space-between;">
+                            <span>Active Vehicles:</span>
+                            <span id="total-v-count" style="color: var(--accent); font-weight: bold;">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="panel-title"
+                        style="font-size: 0.9rem; margin-top: 1rem; border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
+                        Detected Volumes</div>
+                    <div class="vehicle-counts">
+                        <div class="v-count">
+                            <div class="v-num" id="val-cars">0</div>
+                            <div class="v-label">Cars</div>
+                        </div>
+                        <div class="v-count">
+                            <div class="v-num" id="val-bikes">0</div>
+                            <div class="v-label">Bikes</div>
+                        </div>
+                        <div class="v-count">
+                            <div class="v-num" id="val-buses">0</div>
+                            <div class="v-label">Buses</div>
+                        </div>
+                        <div class="v-count">
+                            <div class="v-num" id="val-trucks">0</div>
+                            <div class="v-label">Trucks</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="panel-title"
+                        style="font-size: 0.9rem; margin-top: 1rem; border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
+                        Live Traffic Trends</div>
+                    <div style="width: 100%; height: 200px; position: relative;">
+                        <canvas id="trafficChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- FULL MAP TAB -->
+    <div id="tab-map" style="display: none;">
+        <div class="glass-panel" style="height: calc(100vh - 180px); padding: 0.8rem;">
+            <iframe src="/map" id="map-frame"></iframe>
+        </div>
+    </div>
+
+    <!-- SMART SIGNALS TAB -->
+    <div id="tab-signals" style="display: none; height: calc(100vh - 180px);">
+        <div class="glass-panel"
+            style="height: 100%; display: grid; grid-template-columns: 1.5fr 1fr; gap: 3rem; overflow-y: auto; position: relative;">
+            
+            <!-- Manual Simulation Trigger -->
+            <button onclick="triggerEmergency()" 
+                style="position: absolute; top: 20px; right: 20px; background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.3s; z-index: 100;"
+                onmouseover="this.style.background='rgba(239, 68, 68, 0.4)'" 
+                onmouseout="this.style.background='rgba(239, 68, 68, 0.2)'">
+                🚨 SIMULATE EMERGENCY
+            </button>
+
+            <!-- Left Side: Inference and Matrix -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                <div class="panel-title">Dynamic Phase Allocation</div>
+                <div class="stat-card" style="flex-grow: 1; display: flex; flex-direction: column;">
+                    <h3
+                        style="color: var(--text-muted); margin-bottom: 1rem; font-weight: normal; font-size: 0.9rem; text-transform: uppercase;">
+                        Live Density Inference</h3>
+                    <div style="font-size: 2.5rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: var(--accent); margin-bottom: 0.5rem;"
+                        id="sig-prediction">ANALYZING</div>
+                    <div style="margin-bottom: 1.5rem;">
+                        <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px;">AI Reasoning:</span>
+                        <span id="sig-reasoning" style="font-size: 0.85rem; font-weight: bold; color: #60a5fa; margin-left: 8px;">CALCULATING WEIGHTS...</span>
+                    </div>
+                    
+                    <button onclick="emergencyClear()" 
+                        style="width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 8px; color: var(--text-muted); font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; transition: all 0.3s; margin-bottom: 1.5rem;"
+                        onmouseover="this.style.background='rgba(59, 130, 246, 0.1)'; this.style.color='var(--accent)';" 
+                        onmouseout="this.style.background='rgba(255,255,255,0.05)'; this.style.color='var(--text-muted)';"
+                        id="reset-btn">
+                        FORCE SIGNAL RESET
+                    </button>
+
+                    <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 15px;">
+                        <div
+                            style="display:flex; justify-content: space-between; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px;">
+                            <span style="color: var(--text-muted);">Base Phase Time:</span>
+                            <span id="sig-base-time"
+                                style="font-weight:bold; font-family: 'JetBrains Mono', monospace;">--</span>
+                        </div>
+                        <div
+                            style="display:flex; justify-content: space-between; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px;">
+                            <span style="color: var(--text-muted);">Dynamic Vehicle Offset:</span>
+                            <span id="sig-dynamic-time"
+                                style="font-weight:bold; color: var(--warning); font-family: 'JetBrains Mono', monospace;">--</span>
+                        </div>
+                        <div
+                            style="display:flex; justify-content: space-between; padding-top: 5px; font-size: 1.2rem; font-weight: bold;">
+                            <span>Total Phase Duration:</span>
+                            <span id="sig-total-time"
+                                style="color: var(--success); font-family: 'JetBrains Mono', monospace;">-- sec</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <h3
+                        style="color: var(--text-muted); margin-bottom: 1rem; font-weight: normal; font-size: 0.9rem; text-transform: uppercase;">
+                        Weight Matrix</h3>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center;">
+                        <div style="background: rgba(255,255,255,0.02); padding: 10px; border-radius: 8px;">
+                            <div style="font-size: 1.4rem; font-weight: bold; color: #3b82f6;">x2</div>
+                            <div
+                                style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px; text-transform: uppercase;">
+                                Cars (<span id="sig-cars" style="color: white;">0</span>)</div>
+                        </div>
+                        <div style="background: rgba(255,255,255,0.02); padding: 10px; border-radius: 8px;">
+                            <div style="font-size: 1.4rem; font-weight: bold; color: #10b981;">x1</div>
+                            <div
+                                style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px; text-transform: uppercase;">
+                                Bikes (<span id="sig-bikes" style="color: white;">0</span>)</div>
+                        </div>
+                        <div style="background: rgba(255,255,255,0.02); padding: 10px; border-radius: 8px;">
+                            <div style="font-size: 1.4rem; font-weight: bold; color: #f59e0b;">x3</div>
+                            <div
+                                style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px; text-transform: uppercase;">
+                                Buses (<span id="sig-buses" style="color: white;">0</span>)</div>
+                        </div>
+                        <div style="background: rgba(255,255,255,0.02); padding: 10px; border-radius: 8px;">
+                            <div style="font-size: 1.4rem; font-weight: bold; color: #ef4444;">x4</div>
+                            <div
+                                style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px; text-transform: uppercase;">
+                                Trucks (<span id="sig-trucks" style="color: white;">0</span>)</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Decision Log Console -->
+                <div class="stat-card">
+                    <h3 style="color: var(--text-muted); margin-bottom: 1rem; font-weight: normal; font-size: 0.9rem; text-transform: uppercase;">Decision Log</h3>
+                    <div id="sig-decision-log" style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--text-main); background: rgba(0,0,0,0.3); padding: 10px; border-radius: 6px; height: 80px; overflow-y: auto;">
+                        > System initialized...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Traffic Light -->
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <div class="timer-display" id="sig-timer">00.0</div>
+                <div class="progress-container">
+                    <div id="phase-progress"></div>
+                </div>
+                
+                <div
+                    style="background: #111; padding: 2.5rem; border-radius: 50px; border: 4px solid #222; display: flex; flex-direction: column; gap: 1.5rem; box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
+                    <div id="light-red"
+                        style="width: 90px; height: 90px; border-radius: 50%; background: #440000; box-shadow: inset 0 0 15px rgba(0,0,0,0.8); transition: all 0.3s;">
+                    </div>
+                    <div id="light-yellow"
+                        style="width: 90px; height: 90px; border-radius: 50%; background: #444400; box-shadow: inset 0 0 15px rgba(0,0,0,0.8); transition: all 0.3s;">
+                    </div>
+                    <div id="light-green"
+                        style="width: 90px; height: 90px; border-radius: 50%; background: #004400; box-shadow: inset 0 0 15px rgba(0,0,0,0.8); transition: all 0.3s;">
+                    </div>
+                </div>
+                <div
+                    style="margin-top: 2.5rem; text-align: center; background: rgba(0,0,0,0.3); padding: 1rem 2rem; border-radius: 12px; border: 1px solid var(--glass-border);">
+                    <div
+                        style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px;">
+                        Signal Calculation Phase</div>
+                    <div id="sig-status-text"
+                        style="font-size: 1.8rem; font-weight: 800; margin-top: 0.5rem; color: var(--success); text-shadow: 0 0 10px rgba(16,185,129,0.3);">
+                        OPTIMAL GREEN</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- AMBULANCE GPS TAB -->
+    <div id="tab-gps" style="display: none; height: calc(100vh - 180px);">
+        <div class="glass-panel" style="height: 100%; display: flex; flex-direction: column; gap: 2rem;">
+            <div class="panel-title">Active Emergency Vehicle Telemetry</div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 2rem; flex-grow: 1;">
+
+                <div class="stat-card"
+                    style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: rgba(0,0,0,0.4);">
+                    <div
+                        style="width: 180px; height: 180px; border-radius: 50%; border: 3px dashed rgba(59, 130, 246, 0.4); display: flex; align-items: center; justify-content: center; position: relative;">
+                        <div class="pulse"
+                            style="width: 24px; height: 24px; background: #3b82f6; box-shadow: 0 0 30px #3b82f6;"></div>
+                        <div
+                            style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 1px solid rgba(59, 130, 246, 0.3); animation: ping 2s infinite;">
+                        </div>
+                        <div
+                            style="position: absolute; width: 150%; height: 150%; border-radius: 50%; border: 1px solid rgba(59, 130, 246, 0.1); animation: ping 3s infinite;">
+                        </div>
+                    </div>
+                    <div
+                        style="font-size: 1rem; color: var(--text-muted); text-transform: uppercase; margin-top: 1rem; letter-spacing: 2px;">
+                        Tracking Status</div>
+                    <div id="gps-status"
+                        style="font-size: 1.5rem; font-weight: 800; color: var(--success); text-shadow: 0 0 10px rgba(16,185,129,0.4);">
+                        ACTIVE SATELLITE LINK</div>
+                </div>
+
+                <div class="stat-card"
+                    style="display: flex; flex-direction: column; justify-content: center; gap: 2.5rem; background: rgba(0,0,0,0.4);">
+                    <div>
+                        <div
+                            style="color: var(--accent); font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">
+                            Latitude (N)</div>
+                        <div id="gps-lat"
+                            style="font-size: 4rem; font-family: 'JetBrains Mono', monospace; font-weight: 800; color: var(--text-main); text-shadow: 0 0 15px rgba(255,255,255,0.2);">
+                            --.------</div>
+                    </div>
+                    <div>
+                        <div
+                            style="color: var(--accent); font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">
+                            Longitude (E)</div>
+                        <div id="gps-lon"
+                            style="font-size: 4rem; font-family: 'JetBrains Mono', monospace; font-weight: 800; color: var(--text-main); text-shadow: 0 0 15px rgba(255,255,255,0.2);">
+                            --.------</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div
+                style="padding: 1.5rem; border-radius: 12px; background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.2); text-align: left; display: flex; align-items: center; gap: 1rem;">
+                <div
+                    style="font-weight: 800; color: #60a5fa; background: rgba(59, 130, 246, 0.2); padding: 5px 12px; border-radius: 6px;">
+                    SYSTEM LOG</div>
+                <div style="font-family: 'JetBrains Mono', monospace; color: var(--text-muted); font-size: 1.1rem;">
+                    Receiving real-time coordinates from Emergency Vehicle Unit #01 at 1Hz...</div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- EMERGENCY CORRIDOR TAB -->
+    <div id="tab-corridor" style="display: none; height: calc(100vh - 180px);">
+        <div class="glass-panel" style="height: 100%; display: flex; flex-direction: column; gap: 2rem;">
+            <div class="panel-title">Active Emergency Corridor Signals</div>
+            <div id="corridor-flow"
+                style="flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1.5rem; align-items: center; justify-content: center; padding: 2rem; background: rgba(0,0,0,0.3); border-radius: 12px; border: 1px solid var(--glass-border);">
+                <!-- Dynamically populated via JS -->
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        function switchTab(tabId) {
+            document.getElementById('tab-dashboard').style.display = (tabId === 'dashboard') ? 'grid' : 'none';
+            document.getElementById('tab-map').style.display = (tabId === 'map') ? 'block' : 'none';
+            document.getElementById('tab-signals').style.display = (tabId === 'signals') ? 'block' : 'none';
+            document.getElementById('tab-gps').style.display = (tabId === 'gps') ? 'block' : 'none';
+            document.getElementById('tab-corridor').style.display = (tabId === 'corridor') ? 'block' : 'none';
+
+            document.getElementById('btn-dashboard').className = (tabId === 'dashboard') ? 'tab-btn active' : 'tab-btn';
+            document.getElementById('btn-map').className = (tabId === 'map') ? 'tab-btn active' : 'tab-btn';
+            document.getElementById('btn-signals').className = (tabId === 'signals') ? 'tab-btn active' : 'tab-btn';
+            document.getElementById('btn-gps').className = (tabId === 'gps') ? 'tab-btn active' : 'tab-btn';
+            document.getElementById('btn-corridor').className = (tabId === 'corridor') ? 'tab-btn active' : 'tab-btn';
+        }
+
+        function toggleVideo(minimize) {
+            const grid = document.getElementById('tab-dashboard');
+            const restoreBtn = document.getElementById('restore-btn');
+            if (minimize) {
+                grid.classList.add('minimized');
+                restoreBtn.style.display = 'block';
+            } else {
+                grid.classList.remove('minimized');
+                restoreBtn.style.display = 'none';
+            }
+        }
+
+        function updateStats() {
+            fetch('/live_data')
+                .then(r => {
+                    if (!r.ok) throw new Error('Network response was not ok');
+                    return r.json();
+                })
+                .then(data => {
+                    // Hide error if successful
+                    const errBox = document.getElementById('connection-error');
+                    if (errBox) errBox.style.display = 'none';
+
+                    const stats = data.ml_stats || {};
+                    const ambulances = data.ambulances || [];
+
+                    if (ambulances.length > 0) {
+                        const amb = ambulances[0];
+                        document.getElementById('gps-lat').innerText = amb.lat.toFixed(6) + "°";
+                        document.getElementById('gps-lon').innerText = amb.lon.toFixed(6) + "°";
+                        document.getElementById('gps-status').innerText = "LINK ESTABLISHED - LIVE";
+                        document.getElementById('gps-status').style.color = "var(--success)";
+                    } else {
+                        document.getElementById('gps-lat').innerText = "--.------°";
+                        document.getElementById('gps-lon').innerText = "--.------°";
+                        document.getElementById('gps-status').innerText = "WAITING FOR SIGNAL...";
+                        document.getElementById('gps-status').style.color = "var(--warning)";
+                    }
+
+                    document.getElementById('val-cars').innerText = stats.cars || 0;
+                    document.getElementById('val-bikes').innerText = stats.bikes || 0;
+                    document.getElementById('val-buses').innerText = stats.buses || 0;
+                    document.getElementById('val-trucks').innerText = stats.trucks || 0;
+
+                    const override = stats.override || false;
+                    const greenTime = stats.green_time || 0;
+
+                    document.getElementById('signal-time').innerText = greenTime;
+
+                    const lightState = document.getElementById('signal-state');
+                    const ambBanner = document.getElementById('ambulance-banner');
+                    if (override) {
+                        lightState.innerText = "OVERRIDE 🟢";
+                        lightState.style.color = "var(--success)";
+                        ambBanner.style.display = "block";
+                        document.getElementById('corridor-tracker').innerText = stats.current_status || "EMERGENCY PASSAGE ACTIVE";
+                    } else {
+                        lightState.innerText = "STANDARD 🚦";
+                        lightState.style.color = "var(--text-main)";
+                        ambBanner.style.display = "none";
+                        document.getElementById('corridor-tracker').innerText = "CORRIDOR MONITOR STANDBY";
+                    }
+
+                    const prediction = stats.prediction || "UNKNOWN";
+                    const densityVal = document.getElementById('density-value');
+                    const densityDot = document.getElementById('density-dot');
+                    const totalV = document.getElementById('total-v-count');
+
+                    densityVal.innerText = prediction;
+                    totalV.innerText = stats.total_vehicles || 0;
+
+                    if (prediction === "LOW") {
+                        densityVal.style.color = "var(--success)";
+                        densityDot.innerText = "🟢";
+                    } else if (prediction === "MEDIUM") {
+                        densityVal.style.color = "var(--warning)";
+                        densityDot.innerText = "🟡";
+                    } else if (prediction === "HIGH") {
+                        densityVal.style.color = "var(--danger)";
+                        densityDot.innerText = "🔴";
+                    } else if (prediction === "EMERGENCY") {
+                        densityVal.style.color = "var(--danger)";
+                        densityDot.innerText = "🚨";
+                    } else {
+                        densityDot.innerText = "⚪";
+                    }
+
+                    // UPDATE DYNAMIC SIGNALS TAB
+                    const lRed = document.getElementById('light-red');
+                    const lYellow = document.getElementById('light-yellow');
+                    const lGreen = document.getElementById('light-green');
+                    const lStatus = document.getElementById('sig-status-text');
+                    const lTimer = document.getElementById('sig-timer');
+                    const lProgress = document.getElementById('phase-progress');
+
+                    const currentColor = stats.light_color || "RED";
+                    const remaining = stats.remaining_time || 0;
+                    const duration = stats.phase_duration || 1;
+                    const log = stats.last_decision_log || "Analyzing traffic patterns...";
+
+                    lTimer.innerText = remaining.toFixed(1);
+                    document.getElementById('sig-decision-log').innerText = "> " + log;
+                    
+                    const progressPercent = Math.max(0, Math.min(100, (remaining / duration) * 100));
+                    lProgress.style.width = progressPercent + "%";
+
+                    document.getElementById('sig-prediction').innerText = prediction;
+                    document.getElementById('sig-cars').innerText = stats.cars || 0;
+                    document.getElementById('sig-bikes').innerText = stats.bikes || 0;
+                    document.getElementById('sig-buses').innerText = stats.buses || 0;
+                    document.getElementById('sig-trucks').innerText = stats.trucks || 0;
+                    document.getElementById('sig-total-time').innerText = duration + " sec";
+                    const reasoningEl = document.getElementById('sig-reasoning');
+                    const reasonText = log.split(":")[0];
+                    reasoningEl.innerText = reasonText;
+                    if (reasonText.includes("CORRECTED")) {
+                        reasoningEl.classList.remove('pulse-cyan');
+                        void reasoningEl.offsetWidth; // trigger reflow
+                        reasoningEl.classList.add('pulse-cyan');
+                    }
+
+                    // Reset all lights
+                    lRed.style.background = "#220000"; lRed.style.boxShadow = "inset 0 0 15px rgba(0,0,0,0.8)";
+                    lYellow.style.background = "#222200"; lYellow.style.boxShadow = "inset 0 0 15px rgba(0,0,0,0.8)";
+                    lGreen.style.background = "#002200"; lGreen.style.boxShadow = "inset 0 0 15px rgba(0,0,0,0.8)";
+
+                    if (currentColor === "RED") {
+                        lRed.style.background = "#ff3333"; lRed.style.boxShadow = "0 0 60px #ff3333";
+                        lStatus.innerText = "WAITING PHASE";
+                        lStatus.style.color = "var(--danger)";
+                        lProgress.style.background = "var(--danger)";
+                    } else if (currentColor === "YELLOW") {
+                        lYellow.style.background = "#ffcc00"; lYellow.style.boxShadow = "0 0 60px #ffcc00";
+                        lStatus.innerText = "TRANSITIONING";
+                        lStatus.style.color = "var(--warning)";
+                        lProgress.style.background = "var(--warning)";
+                    } else if (currentColor === "GREEN") {
+                        lGreen.style.background = "#33ff77"; lGreen.style.boxShadow = "0 0 60px #33ff77";
+                        lStatus.innerText = override ? "EMERGENCY PASSAGE" : "OPTIMAL GREEN";
+                        lStatus.style.color = "var(--success)";
+                        lProgress.style.background = "var(--success)";
+                    }
+
+                    if (override) {
+                        document.getElementById('sig-base-time').innerText = "OVERRIDE";
+                        document.getElementById('sig-dynamic-time').innerText = "0 sec";
+                    } else {
+                        let baseTime = 15;
+                        if (prediction === "MEDIUM") baseTime = 30;
+                        if (prediction === "HIGH") baseTime = 60;
+                        
+                        document.getElementById('sig-base-time').innerText = baseTime + " sec";
+                        document.getElementById('sig-dynamic-time').innerText = "0 sec";
+                    }
+
+                    // UPDATE EMERGENCY CORRIDOR TAB
+                    const activeCorridor = stats.active_corridor || [];
+                    const currentIndex = stats.corridor_index || 0;
+                    const corridorFlow = document.getElementById('corridor-flow');
+
+                    const activeStep = stats.protocol_step !== undefined ? stats.protocol_step : 0;
+                    const steps = [
+                        { icon: "🚨", text: "Accident detected", step: 0 },
+                        { icon: "🏥", text: "Select hospital", step: 1 },
+                        { icon: "🧭", text: "Compute shortest path", step: 1 },
+                        { icon: "🚦", text: "Identify signals on route", step: 2 },
+                        { icon: "🟢", text: "Activate green corridor", step: 3 },
+                        { icon: "🛰", text: "Track ambulance in real-time", step: 4 },
+                        { icon: "✅", text: "Reach hospital → System reset", step: 5 }
+                    ];
+
+                    let protocolHtml = `<div style="font-weight: bold; color: var(--text-main); margin-bottom: 1.5rem; font-size: 1.1rem; text-align: center; letter-spacing: 2px;">AUTOMATED EMERGENCY WORKFLOW</div>
+                                      <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;">`;
+
+                    steps.forEach((s, i) => {
+                        const isPast = activeStep > s.step;
+                        const isCurrent = activeStep === s.step;
+                        const color = isCurrent ? "var(--success)" : (isPast ? "rgba(255,255,255,0.4)" : "var(--text-muted)");
+                        const weight = isCurrent ? "bold" : "normal";
+                        const glow = isCurrent ? "text-shadow: 0 0 10px rgba(16,185,129,0.5);" : "";
+                        const bg = isCurrent ? "background: rgba(16,185,129,0.1); padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(16,185,129,0.2);" : "";
+
+                        protocolHtml += `<div style="color: ${color}; font-weight: ${weight}; ${glow} ${bg}">${s.icon} ${s.text}</div>`;
+                        if (i < steps.length - 1) {
+                            protocolHtml += `<div style="color: rgba(255,255,255,0.1); font-size: 0.7rem;">↓</div>`;
+                        }
+                    });
+                    protocolHtml += `</div>`;
+
+                    if (activeCorridor.length > 0) {
+                        const scrollPos = corridorFlow.scrollTop; // FIX: Preserve scroll pos
+                        const remainingNodes = Math.max(0, activeCorridor.length - currentIndex - 1);
+                        const totalSeconds = remainingNodes * 150;
+                        const m = Math.floor(totalSeconds / 60);
+                        const s = totalSeconds % 60;
+                        const etaString = remainingNodes === 0 ? "ARRIVED" : `${m}m ${s}s`;
+
+                        let flowHtml = `
+                        <div style="display: flex; gap: 2rem; width: 100%; max-width: 800px; margin-bottom: 2rem;">
+                            <!-- Protocol Block -->
+                            <div style="flex-grow: 1; background: rgba(0,0,0,0.5); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--glass-border); font-size: 0.95rem; line-height: 1.5;">
+                                ${protocolHtml}
+                            </div>
+                            
+                            <!-- ETA Block -->
+                            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(16,185,129,0.1); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(16,185,129,0.3); min-width: 180px;">
+                                <div style="font-size: 0.85rem; color: var(--success); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem;">Live ETA</div>
+                                <div style="font-size: 2.2rem; font-weight: 800; color: white; font-family: 'JetBrains Mono', monospace; text-shadow: 0 0 15px rgba(16,185,129,0.5);">${etaString}</div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">TO HOSPITAL</div>
+                            </div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: center; width: 100%;">
+                        `;
+
+                        activeCorridor.forEach((node, index) => {
+                            const isPassed = index < currentIndex;
+                            const isCurrent = index === currentIndex;
+
+                            const boxBg = isPassed ? "rgba(255,255,255,0.02)" : (isCurrent ? "rgba(16,185,129,0.3)" : "rgba(16,185,129,0.1)");
+                            const boxBorder = isPassed ? "rgba(255,255,255,0.05)" : (isCurrent ? "rgba(16,185,129,0.8)" : "rgba(16,185,129,0.3)");
+                            const iconBg = isPassed ? "rgba(255,255,255,0.1)" : "#10b981";
+                            const iconGlow = isPassed ? "none" : (isCurrent ? "0 0 30px #10b981" : "0 0 10px #10b981");
+                            const iconAnim = isCurrent ? "pulse 1s infinite alternate" : "none";
+                            const iconEmoji = isPassed ? "🔴" : "🟢";
+
+                            // Specific states as requested: Approaches -> Turns Green, Passed -> Turns Normal
+                            let textState = "";
+                            if (isPassed) {
+                                textState = "🚑 Crossed → Signal Normal 🔴";
+                            } else if (isCurrent) {
+                                textState = "🚑 Approaching → Signal GREEN 🚦";
+                            } else {
+                                textState = "Upcoming → Protocol Standby";
+                            }
+
+                            const textColor = isPassed ? "var(--text-muted)" : (isCurrent ? "var(--success)" : "rgba(16,185,129,0.6)");
+                            const nodeColor = isPassed ? "var(--text-muted)" : "white";
+
+                            let nodeName = "";
+                            if (index === 0) { nodeName = "Emergency Accident Site"; }
+                            else if (index === activeCorridor.length - 1) { nodeName = "Destination Hospital"; }
+                            else { nodeName = "Junction " + String.fromCharCode(64 + index); }
+
+                            flowHtml += `
+                            <div style="display: flex; align-items: center; gap: 1.5rem; width: 100%; max-width: 500px; background: ${boxBg}; padding: 1rem 2rem; border-radius: 12px; border: 1px solid ${boxBorder}; transition: all 0.5s;">
+                                <div style="width: 40px; height: 40px; border-radius: 50%; background: ${iconBg}; box-shadow: ${iconGlow}; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold; animation: ${iconAnim}; font-size: 0.8rem;">${iconEmoji}</div>
+                                <div style="flex-grow: 1;">
+                                    <div style="font-size: 0.8rem; color: ${textColor}; letter-spacing: 1px; text-transform: uppercase;">${textState}</div>
+                                    <div style="font-size: 1.4rem; font-weight: bold; color: ${nodeColor};">${nodeName}</div>
+                                </div>
+                            </div>
+                            `;
+                            // Show connection line unless it's the last node
+                            if (index < activeCorridor.length - 1) {
+                                const lineBg = isPassed ? "rgba(255,255,255,0.1)" : "#10b981";
+                                const lineShadow = isPassed ? "none" : "0 0 10px #10b981";
+                                flowHtml += `<div style="height: 30px; width: 4px; background: ${lineBg}; border-radius: 2px; box-shadow: ${lineShadow}; margin: 0.5rem 0; transition: all 0.5s;"></div>`;
+                            }
+                        });
+                        flowHtml += `</div>`;
+                        corridorFlow.innerHTML = flowHtml;
+                        corridorFlow.scrollTop = scrollPos; // FIX: Preserve scroll pos
+                    } else {
+                        corridorFlow.innerHTML = `
+                        <div style="color: var(--text-muted); font-size: 1.2rem; display: flex; flex-direction: column; align-items: center; gap: 1rem;">
+                            <div style="font-size: 4rem; filter: grayscale(100%); opacity: 0.3;">🚦</div>
+                            <span style="letter-spacing: 2px; text-transform: uppercase;">Normal Traffic Flow - No Active Overrides</span>
+                        </div>`;
+                    }
+
+                    // UPDATE GRAPH
+                    const timeLabel = new Date().toLocaleTimeString();
+                    chartData.labels.push(timeLabel);
+                    chartData.datasets[0].data.push(stats.cars || 0);
+                    chartData.datasets[1].data.push(stats.bikes || 0);
+                    chartData.datasets[2].data.push(stats.buses || 0);
+                    chartData.datasets[3].data.push(stats.trucks || 0);
+
+                    if (chartData.labels.length > 60) {
+                        chartData.labels.shift();
+                        chartData.datasets.forEach(ds => ds.data.shift());
+                    }
+
+                    if (trafficChart) trafficChart.update();
+                })
+                .catch(err => {
+                    console.error("Dashboard link failed:", err);
+                    const errBox = document.getElementById('connection-error');
+                    if (errBox) {
+                        errBox.style.display = 'block';
+                        errBox.innerText = "⚠️ EMERGENCY LINK DISRUPTED - RETRYING...";
+                    }
+                });
+        }
+
+        let trafficChart = null;
+        const chartData = {
+            labels: [],
+            datasets: [
+                { label: 'Cars', data: [], borderColor: '#3b82f6', tension: 0.4, borderWidth: 2 },
+                { label: 'Bikes', data: [], borderColor: '#10b981', tension: 0.4, borderWidth: 2 },
+                { label: 'Buses', data: [], borderColor: '#f59e0b', tension: 0.4, borderWidth: 2 },
+                { label: 'Trucks', data: [], borderColor: '#ef4444', tension: 0.4, borderWidth: 2 }
+            ]
+        };
+
+        function initChart() {
+            const ctx = document.getElementById('trafficChart').getContext('2d');
+            trafficChart = new Chart(ctx, {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { display: false },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { family: "'JetBrains Mono', monospace" },
+                                maxTicksLimit: 5
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    animation: {
+                        duration: 0
+                    },
+                    elements: {
+                        point: { radius: 0 }
+                    }
+                }
+            });
+        }
+
+        function triggerEmergency() {
+            fetch('/trigger_emergency', { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    console.log("Emergency triggered manually");
+                });
+        }
+
+        function emergencyClear() {
+            console.log("⚠️ Manual Signal Reset Triggered");
+            fetch('/emergency_clear', { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    alert("Signal Reset: Returning to Density Mode");
+                });
+        }
+
+        initChart();
+        setInterval(updateStats, 500);
+        updateStats();
+
+    </script>
+</body>
+
+
+</html>

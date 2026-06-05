@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Smart City Control Center</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+background:#0f172a;
+color:white;
+font-family:Arial;
+text-align:center;
+}
+
+.card{
+
+background:#1e293b;
+padding:20px;
+margin:10px;
+border-radius:10px;
+width:180px;
+display:inline-block;
+
+}
+
+h1{
+color:#38bdf8;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🚑 Smart City Traffic Control Center</h1>
+
+<div class="card">
+Cars
+<h2 id="cars">0</h2>
+</div>
+
+<div class="card">
+Bikes
+<h2 id="bikes">0</h2>
+</div>
+
+<div class="card">
+Buses
+<h2 id="buses">0</h2>
+</div>
+
+<div class="card">
+Trucks
+<h2 id="trucks">0</h2>
+</div>
+
+<div class="card">
+Density
+<h2 id="density">LOW</h2>
+</div>
+
+<div class="card">
+Ambulance
+<h2 id="ambulance">NO</h2>
+</div>
+
+<div class="card">
+AI Prediction
+<h2 id="prediction">LOW</h2>
+</div>
+
+<br><br>
+
+<canvas id="chart" width="700" height="300"></canvas>
+
+<script>
+
+let chart
+
+function initChart(){
+
+const ctx=document.getElementById("chart")
+
+chart=new Chart(ctx,{
+
+type:"bar",
+
+data:{
+labels:["Cars","Bikes","Buses","Trucks"],
+
+datasets:[{
+
+label:"Vehicle Count",
+
+data:[0,0,0,0]
+
+}]
+
+}
+
+})
+
+}
+
+
+async function updateDashboard(){
+
+let r=await fetch("/traffic")
+
+let data=await r.json()
+
+document.getElementById("cars").innerText=data.cars
+document.getElementById("bikes").innerText=data.bikes
+document.getElementById("buses").innerText=data.buses
+document.getElementById("trucks").innerText=data.trucks
+document.getElementById("density").innerText=data.density
+document.getElementById("ambulance").innerText=data.ambulance?"YES":"NO"
+
+chart.data.datasets[0].data=[
+data.cars,
+data.bikes,
+data.buses,
+data.trucks
+]
+
+chart.update()
+
+let p=await fetch("/prediction")
+
+let pred=await p.json()
+
+document.getElementById("prediction").innerText=pred.prediction
+
+}
+
+initChart()
+
+setInterval(updateDashboard,2000)
+
+</script>
+
+</body>
+
+</html>

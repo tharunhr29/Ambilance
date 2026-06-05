@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart City | Citizen Advisory Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --glass-bg: rgba(20, 25, 45, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent: #60a5fa;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(29, 78, 216, 0.2) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.2) 0px, transparent 50%);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        nav {
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            letter-spacing: -1px;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .alert-banner {
+            display: none;
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.2) 100%);
+            border: 1px solid var(--danger);
+            border-radius: 16px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 3rem;
+            align-items: center;
+            gap: 1.5rem;
+            animation: slideIn 0.5s ease-out;
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.1);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .alert-icon {
+            font-size: 2rem;
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); opacity: 0.8; }
+            to { transform: scale(1.2); opacity: 1; }
+        }
+
+        .alert-content h3 {
+            margin: 0;
+            color: var(--danger);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .alert-content p {
+            margin: 4px 0 0;
+            color: var(--text-main);
+            font-size: 1.1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .score-value {
+            font-size: 4rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 0.5rem;
+        }
+
+        .score-label {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+
+        .map-placeholder {
+            width: 100%;
+            height: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .vitals {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .vital-item {
+            text-align: center;
+        }
+
+        .vital-num {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .vital-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        .footer {
+            margin-top: auto;
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--glass-border);
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">SMARTCITY.ADVISORY</div>
+        <div style="font-size: 0.8rem; letter-spacing: 1px; color: var(--text-muted);">LIVE SYSTEM STATUS: <span id="nav-status" style="color: var(--success);">OPTIMAL</span></div>
+    </nav>
+
+    <div class="container">
+        
+        <div class="hero">
+            <h1>Commute Intelligence</h1>
+            <p>Real-time emergency advisory and traffic performance analytics for modern residents.</p>
+        </div>
+
+        <!-- Emergency Alert Banner -->
+        <div class="alert-banner" id="emergency-alert">
+            <div class="alert-icon">🚨</div>
+            <div class="alert-content">
+                <h3>Emergency Corridor Active</h3>
+                <p>Priority vehicle passing through <span id="alert-location" style="font-weight: 800;">Main Arterial</span>. Please yield to emergency units.</p>
+            </div>
+        </div>
+
+        <div class="grid">
+            
+            <!-- City Vitals Card -->
+            <div class="card">
+                <div class="card-title">
+                    <span style="color: var(--accent);">●</span> City Traffic Health
+                </div>
+                <div class="score-value" id="health-score">--</div>
+                <div class="score-label" id="health-status">Analyzing city metrics...</div>
+                
+                <div class="vitals">
+                    <div class="vital-item">
+                        <div class="vital-num" id="total-v">0</div>
+                        <div class="vital-label">Active Units</div>
+                    </div>
+                    <div class="vital-item">
+                        <div class="vital-num" id="signal-time">--</div>
+                        <div class="vital-label">Avg Green Time</div>
+                    </div>
+                    <div class="vital-item">
+                        <div class="vital-num" id="confidence">--%</div>
+                        <div class="vital-label">AI Confidence</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Map Card -->
+            <div class="card">
+                <div class="card-title">
+                    <span style="color: var(--danger);">●</span> Active Impact Zone
+                </div>
+                <div class="map-placeholder">
+                    <iframe src="/map"></iframe>
+                </div>
+                <div style="margin-top: 1rem; color: var(--text-muted); font-size: 0.9rem;">
+                    Red lines indicate emergency prioritized corridors.
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+        © 2026 Smart City Municipal Council | Connected Infrastructure Division
+    </div>
+
+    <script>
+        function updateCitizenPortal() {
+            fetch('/live_data')
+                .then(r => r.json())
+                .then(data => {
+                    const stats = data.ml_stats || {};
+                    const override = stats.override || false;
+                    const prediction = stats.prediction || "UNKNOWN";
+
+                    // Update Alert Banner
+                    const alertBanner = document.getElementById('emergency-alert');
+                    if (override) {
+                        alertBanner.style.display = 'flex';
+                        document.getElementById('alert-location').innerText = stats.current_status || "Dynamic Corridor";
+                        document.getElementById('nav-status').innerText = "EMERGENCY";
+                        document.getElementById('nav-status').style.color = "var(--danger)";
+                    } else {
+                        alertBanner.style.display = 'none';
+                        document.getElementById('nav-status').innerText = "OPTIMAL";
+                        document.getElementById('nav-status').style.color = "var(--success)";
+                    }
+
+                    // Update Health Score
+                    const healthScore = document.getElementById('health-score');
+                    const healthStatus = document.getElementById('health-status');
+                    
+                    if (prediction === "LOW") {
+                        healthScore.innerText = "98";
+                        healthScore.style.color = "var(--success)";
+                        healthStatus.innerText = "Excellent Road Conditions";
+                    } else if (prediction === "MEDIUM") {
+                        healthScore.innerText = "72";
+                        healthScore.style.color = "var(--warning)";
+                        healthStatus.innerText = "Moderate Traffic Volume";
+                    } else if (prediction === "HIGH") {
+                        healthScore.innerText = "45";
+                        healthScore.style.color = "var(--danger)";
+                        healthStatus.innerText = "High Congestion Caution";
+                    } else if (prediction === "EMERGENCY") {
+                        healthScore.innerText = "!!";
+                        healthScore.style.color = "var(--danger)";
+                        healthStatus.innerText = "Emergency In-Progress";
+                    }
+
+                    // Update Vitals
+                    document.getElementById('total-v').innerText = stats.total_vehicles || 0;
+                    document.getElementById('signal-time').innerText = (stats.green_time || 0) + "s";
+                    document.getElementById('confidence').innerText = (stats.confidence || 0) + "%";
+                })
+                .catch(err => console.error("Portal error:", err));
+        }
+
+        setInterval(updateCitizenPortal, 1000);
+        updateCitizenPortal();
+    </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Environments
+venv/
+.venv/
+env/
+ENV/
+ENV/local/
+*env/
+
+# Python cache and compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+
+# IDE files
+.vscode/
+.idea/
+
+# Local cache
+cache/
